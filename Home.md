@@ -14,3 +14,5 @@ El proyecto es una SPA construida en Vue.js 3 que permite a un estudiante llevar
 
 
 ## 4. Diagrama de arquitectura 
+<img width="1267" height="803" alt="image" src="https://github.com/user-attachments/assets/71c76ca8-fab6-4652-ac8b-a109beeb28b3" />
+
