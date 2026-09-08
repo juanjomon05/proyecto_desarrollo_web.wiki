@@ -1,67 +1,99 @@
-# Reglas de Programación - StudEasy
+# Reglas de programación del proyecto
 
-## Contexto
+Este documento define las reglas que consideramos esenciales para programar dentro de StudEasy. No son sugerencias, son reglas: si un push no las cumple, se rechaza en la revisión y se remite a este documento en vez de discutirlo caso por caso en cada PR.
 
-Este proyecto es una SPA construida en Vue 3 con TypeScript, Vue Router y Pinia, usando LocalStorage como fuente de datos (no hay backend). Para que el proyecto sea mantenible entre varios integrantes del equipo, se definen a continuación las reglas esenciales de programación, organizadas por capa del proyecto (`src/router`, `src/services`, `src/stores`, `src/views`, `src/components`, `src/models`, `src/utils`).
+Están organizadas por capa, siguiendo la misma estructura de carpetas que ya tiene `src`: rutas, vistas, componentes, servicios, modelos, store y variables de entorno.
 
-## 1. Reglas para rutas (`src/router`)
+## 1. Reglas generales
 
-1. Toda ruta declarada en el router debe estar asociada a una vista dentro de `src/views`. No se permite asociar una ruta directamente a un componente de `src/components`.
-2. El nombre (`name`) de cada ruta debe ser único y escribirse en camelCase, describiendo la vista a la que apunta (ejemplo: `subjectDetail`, `activityEdit`).
-3. Toda ruta que dependa de un identificador dinámico (como `/subjects/:id`) debe declarar el tipo esperado del parámetro y la vista correspondiente debe validar que el identificador exista antes de renderizar contenido, redirigiendo a una vista de error o a la lista si no existe.
-4. Toda ruta que solo deba ser accesible para el rol administrador debe protegerse con un guard de navegación (`beforeEnter` o guard global) que valide el rol contra `useSessionStore`. Ninguna vista de administración puede confiar únicamente en ocultar el enlace en el menú.
-5. Las rutas de autenticación (`/login`, `/register`) deben ser inaccesibles para un usuario que ya tiene sesión iniciada; el guard debe redirigir a `/` en ese caso.
-6. No se definen rutas "sueltas" para probar funcionalidad. Toda ruta que quede en el router al momento de un pull request debe estar terminada y enlazada desde algún punto de la navegación.
+1.1. Todo método o función exportado debe declarar explícitamente el tipo de sus parámetros y el tipo de su valor de retorno. No se vale dejar que TypeScript lo infiera solo en funciones públicas de `services`, `stores`, `utils` o `models`.
 
-## 2. Reglas para servicios (`src/services`)
+Correcto:
+```ts
+export function getSubjectById(id: string): Subject | null {
+  return Subject.getById(id)
+}
+```
 
-1. Las vistas y componentes nunca acceden directamente a `localStorage`. Todo acceso a LocalStorage pasa obligatoriamente por un service.
-2. Cada entidad del dominio (`User`, `Subject`, `Activity`, `DailyLog`) tiene su propio service. No se mezclan operaciones de distintas entidades dentro de un mismo service salvo que exista una relación explícita entre ellas (por ejemplo, un service de reportes que combine actividades y registros diarios).
-3. Todo método de un service debe declarar explícitamente el tipo de sus parámetros y el tipo de su valor de retorno. No se aceptan retornos de tipo `any`.
-4. Los services son responsables de la lógica de negocio (validaciones, cálculos, filtros) que no dependa directamente de la interfaz. Las vistas solo orquestan llamadas a los services y presentan el resultado.
-5. Toda operación de escritura en LocalStorage (crear, actualizar, eliminar) debe devolver una confirmación o el objeto actualizado, de forma que quien llama al service pueda saber si la operación fue exitosa.
-6. Los services no importan componentes de Vue ni acceden al router. Un service no debe saber nada sobre la interfaz.
+Incorrecto (sin tipo de retorno explícito):
+```ts
+export function getSubjectById(id) {
+  return Subject.getById(id)
+}
+```
 
-## 3. Reglas para stores (`src/stores`)
+1.2. Nada de `any`. Si un valor realmente no se puede tipar todavía, se usa `unknown` y se valida antes de usarlo.
 
-1. Pinia se usa únicamente para estado que debe compartirse entre varias vistas o componentes (por ejemplo, la sesión del usuario). El estado que solo le interesa a una vista se mantiene local a esa vista con `ref` o `reactive`.
-2. Todo store debe seguir la convención de nombre `useNombreStore` y debe declarar tipos explícitos para su estado, sus getters y sus acciones.
-3. Los stores no acceden directamente a LocalStorage; delegan esa responsabilidad en los services correspondientes.
-4. Las acciones de un store que impliquen una operación asíncrona o que pueda fallar deben manejar el error dentro de la acción y exponer un estado (por ejemplo, un booleano o un mensaje de error) que la vista pueda consultar, en lugar de dejar que la excepción se propague hasta el componente.
+1.3. Toda función o componente nuevo debe ir en la carpeta que le corresponde según lo que hace (ver secciones siguientes). No se crean archivos "sueltos" directamente en `src` ni lógica de negocio metida dentro de un componente porque "es más rápido".
 
-## 4. Reglas para vistas (`src/views`)
+## 2. Reglas para rutas (`src/router`)
 
-1. Toda vista debe definirse como un Single File Component (SFC), con la estructura `<template>`, `<script setup lang="ts">` y, si aplica, `<style>`.
-2. Debe existir una relación de uno a uno entre vistas y rutas: cada archivo de `src/views` corresponde exactamente a una ruta del router.
-3. Las vistas no contienen lógica de acceso a datos propia. Toda consulta o modificación de datos se hace a través de un service o de un store; la vista solo llama, recibe el resultado y lo muestra.
-4. Toda vista que dependa de datos que pueden tardar en cargar (por ejemplo, leer varias materias y actividades de LocalStorage) debe manejar explícitamente los tres estados posibles: cargando, con datos y sin datos (vacío), mostrando algo distinto al usuario en cada caso.
-5. Las vistas de formulario (creación o edición) deben validar los datos ingresados antes de llamar al service de guardado, y mostrar los errores de validación cerca del campo correspondiente.
+2.1. Toda ruta declarada en `router/index.ts` debe estar asociada a una vista de `src/views`, nunca a un componente de `src/components` ni a lógica en línea. Una ruta sin vista propia no se agrega.
 
-## 5. Reglas para componentes (`src/components`)
+2.2. El `name` de cada ruta va en kebab-case y debe describir qué se muestra (`subject-detail`, `admin-subject-edit`), tal como ya está definido. Nunca se navega por `path` a mano en el código, siempre por `name`, para que si el path cambia no se rompan los links.
 
-1. Todo componente reutilizable debe definirse como un Single File Component (SFC) y no debe conocer la ruta actual ni el router directamente; si necesita navegar, debe emitir un evento y dejar que la vista que lo usa decida la navegación.
-2. Un componente de `src/components` no debe importar servicios ni stores directamente si su única responsabilidad es de presentación (por ejemplo, una tarjeta o una tabla). Estos componentes reciben todo lo que necesitan mostrar a través de props y comunican las acciones del usuario a través de eventos (`defineEmits`).
-3. Todo componente debe declarar sus props con `defineProps<T>()` usando una interfaz definida en el propio archivo o importada de `types.ts`, nunca con props sin tipar.
-4. Los componentes de gráficas (Chart.js o ApexCharts) reciben los datos ya procesados como props; el cálculo o la transformación de los datos crudos en series para la gráfica se hace en la vista o en un util, no dentro del componente de gráfica.
-5. No se duplica un componente para resolver una variación pequeña de estilo o comportamiento. Si dos componentes se parecen en más del 70% de su template, se debe evaluar unificarlos usando props o slots.
+2.3. Toda ruta que requiera sesión iniciada debe declarar `meta: { requiresAuth: true }`, y toda ruta exclusiva de administrador debe declarar además `requiresAdmin: true`. La verificación de estos meta se hace únicamente en el guard global (`router.beforeEach`), nunca repitiendo la validación de sesión dentro de cada vista.
+
+2.4. Las rutas que son variaciones de un mismo flujo (crear/editar) reutilizan la misma vista, como ya pasa con `ActivityFormView` en `/activities/new` y `/activities/:id/edit`. No se duplica una vista casi idéntica solo para diferenciar creación de edición.
+
+## 3. Reglas para vistas (`src/views`)
+
+3.1. Toda vista debe definirse como un Single File Component (`.vue`) con `<script setup lang="ts">`. No se crean vistas en archivos `.ts` puros ni usando `render functions`.
+
+3.2. El nombre del archivo de toda vista debe terminar en `View` (`SubjectsView.vue`, `AdminDashboardView.vue`).
+
+3.3. Una vista puede llamar a `services` y a `stores`, pero **nunca** puede acceder directamente a `LocalStorage` ni importar `storage.ts`. Todo acceso a datos pasa por la capa de servicios.
+
+3.4. Una vista no debe contener reglas de negocio (cálculos, validaciones complejas, proyección de notas, etc.). Esas reglas van en `services` o en `utils`; la vista solo las invoca y decide qué mostrar con el resultado.
+
+3.5. Toda vista que muestre datos que dependen del usuario logueado debe leer ese usuario desde el store (`useUserStore`), nunca duplicando esa información en una variable local de la vista.
+
+## 4. Reglas para componentes (`src/components`)
+
+4.1. Un archivo va en `src/components` si se usa (o razonablemente se podría usar) en más de una vista. Si algo es exclusivo de una sola vista y no tiene sentido reutilizarlo, puede quedarse dentro de esa vista en vez de forzarlo a ser un componente aparte.
+
+4.2. Todo componente reutilizable debe definir sus props con `defineProps` tipado (interfaz en línea o importada), y usar `withDefaults` cuando haya valores por defecto. No se aceptan props sin tipo.
+
+4.3. Un componente de `src/components` no debe importar servicios ni acceder a stores para traer sus propios datos: recibe todo lo que necesita por props y comunica hacia afuera con `emits`. Esto es lo que permite reutilizarlo en distintas vistas sin que arrastre lógica de una sola pantalla.
+
+4.4. Todo componente debe tener su `<style>` con el atributo `scoped`. No se escriben estilos globales nuevos fuera de `src/assets/main.css`.
+
+## 5. Reglas para servicios (`src/services`)
+
+5.1. Toda operación de lectura o escritura sobre los datos (Subject, Activity, DailyLog, User) debe pasar por un service. Ninguna vista, componente ni store llama directamente a `storage.ts` ni a `localStorage.getItem/setItem`.
+
+5.2. Cada entidad del dominio tiene su propio archivo de service (`subjectService.ts`, `activityService.ts`, `userService.ts`, `dailyLogService.ts`). No se mezclan operaciones de entidades distintas en un mismo service salvo que sea un service explícitamente de cruce, como `performanceService.ts`.
+
+5.3. Los services no conocen a Vue: no reciben `ref`, no devuelven nada reactivo, no importan componentes ni el router. Son funciones puras de entrada/salida que trabajan con los modelos y DTOs. Esto es lo que permite probarlos sin necesidad de montar la aplicación.
+
+5.4. Toda función de un service que crea o actualiza una entidad recibe un DTO definido en `dtos.ts` (`CreateSubjectDTO`, `UpdateSubjectDTO`), no un objeto genérico ni parámetros sueltos sin tipo.
 
 ## 6. Reglas para modelos (`src/models`)
 
-1. Cada entidad del dominio (`User`, `Subject`, `Activity`, `DailyLog`) se representa como una clase, no como un simple objeto o interfaz suelta.
-2. Los atributos de cada modelo se tipan explícitamente y las propiedades que no deben modificarse desde afuera de la clase se marcan como privadas o de solo lectura (`readonly`).
-3. Toda regla de negocio que dependa únicamente de los datos de una sola entidad (por ejemplo, si una actividad está atrasada según su fecha de entrega) se implementa como un método de esa clase, no como una función suelta en otro archivo.
-4. Las interfaces auxiliares (formas de datos que no representan una entidad completa, como los filtros o los parámetros de un formulario) se definen en `types.ts`, no dentro de los archivos de las clases.
+6.1. Cada entidad del dominio (`User`, `Subject`, `Activity`, `DailyLog`) es una clase en su propio archivo, en PascalCase, con los métodos estáticos de acceso a datos (`getAll`, `getById`, `create`, `update`, `delete`).
 
-## 7. Reglas para utilidades (`src/utils`)
+6.2. Las interfaces y tipos compartidos que no son una entidad con comportamiento propio (formas de datos simples, uniones de valores) van en `types.ts`, no repartidos en cada modelo.
 
-1. Toda función en `src/utils` debe ser una función pura: para los mismos parámetros de entrada, siempre debe devolver el mismo resultado, y no debe modificar variables externas a ella ni acceder a LocalStorage.
-2. Todo método o función de este proyecto, sin excepción, debe declarar el tipo de sus parámetros y el tipo de su valor de retorno.
-3. No se colocan en `src/utils` funciones que dependan de una entidad específica del dominio; esas van como método de la clase correspondiente en `src/models`.
-4. Las funciones de formateo (fechas, números, textos) usadas en más de una vista o componente deben vivir en `src/utils`, no copiarse y pegarse entre archivos.
+6.3. La generación de datos de prueba vive únicamente en `seedData.ts` y se ejecuta desde `init.ts`. No se agregan datos ficticios manualmente en un modelo o en un componente para "probar algo rápido".
 
-## 8. Reglas generales de configuración y variables de entorno
+## 7. Reglas para el store (`src/stores`)
 
-1. Toda variable de entorno o dato de configuración que pueda cambiar entre ambientes (por ejemplo, alguna llave o URL futura si el proyecto llegara a tener backend) se define en un archivo `.env`, nunca escrita directamente en el código fuente.
-2. El archivo `.env` no se sube al repositorio; se documenta en el README qué variables se necesitan y se sube un `.env.example` como referencia.
-3. La clave usada para guardar datos en LocalStorage se define una sola vez como constante (ver sección de nomenclatura de la Guía de Estilo) y se reutiliza desde ahí; no se escribe el nombre de la clave como texto literal en varios archivos distintos.
+7.1. El store con Pinia se usa solo para estado que necesitan varias vistas o componentes a la vez (la sesión del usuario actual). No se mete en el store información que solo usa una vista puntual; eso se queda como estado local del componente con `ref`/`reactive`.
 
+7.2. El store no accede directamente a `LocalStorage`; para persistir o recuperar el usuario usa `userService`.
+
+7.3. Los getters que exponen booleanos derivados del usuario (`isLoggedIn`, `isAdmin`) se calculan en el store una sola vez y se reutilizan desde ahí (por ejemplo en el guard del router), en vez de que cada componente repita su propia lógica para saber si hay sesión o si el usuario es administrador.
+
+## 8. Variables de entorno
+
+8.1. Actualmente StudEasy no tiene backend ni llaves de servicios externos, por lo que no hay un archivo `.env` en el proyecto. Esta regla queda definida para el momento en que se necesite (por ejemplo, si se conecta una API real o una llave de un servicio de gráficas).
+
+8.2. Cuando se agregue cualquier valor de configuración sensible o dependiente del entorno (URLs de API, llaves, tokens), ese valor se define en un archivo `.env` en la raíz del proyecto y se lee con `import.meta.env`, siguiendo el mecanismo propio de Vite. Nunca se escribe una llave o URL sensible directamente en un archivo `.ts` o `.vue`.
+
+8.3. El archivo `.env` con valores reales no se sube al repositorio. Se agrega a `.gitignore` en el momento en que se cree, y en su lugar se sube un `.env.example` con los nombres de las variables sin los valores reales, para que cualquiera que clone el proyecto sepa qué necesita configurar.
+
+## 9. Sobre el cumplimiento de estas reglas
+
+Estas reglas, junto con la [guía de estilo de codificación](./guia-estilo-codigo.md), son la referencia oficial para revisar código dentro del equipo. Si en un push se encuentra algo que no las cumple, la corrección no se explica desde cero en el comentario del PR: se remite a la sección correspondiente de estos dos documentos y se pide ajustar el código para que quede acorde.
+
+Si el equipo decide que alguna regla ya no tiene sentido o hace falta una nueva, se actualiza este archivo en el mismo PR donde se discuta el cambio, no se deja como acuerdo verbal.
