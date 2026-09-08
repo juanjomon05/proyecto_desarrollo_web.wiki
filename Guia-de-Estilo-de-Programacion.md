@@ -1,83 +1,66 @@
-# Guía de Estilo de Codificación - StudEasy
+# Guía de estilo de codificación
 
-## Contexto
+## Por qué este documento
 
-Este proyecto no tiene configurado un linter (ESLint, Prettier o similar) en el `package.json`. Por esa razón, en lugar de documentar el uso de una herramienta externa, se define a continuación una guía de estilo manual que todos los integrantes del equipo deben seguir al escribir código dentro de este repositorio. El objetivo es que, sin importar quién escriba el código, el proyecto se vea como si lo hubiera escrito una sola persona.
+El proyecto no tiene configurado ningún linter (no hay ESLint ni Prettier en el `package.json`). Se evaluó agregarlos, pero como el proyecto ya está bastante avanzado y varias personas del equipo no tienen mucha experiencia configurando estas herramientas, se decidió no meter esa complejidad extra a mitad de camino. En su lugar, este documento cumple ese rol: es la guía de estilo manual que todos en el equipo deben seguir al escribir código para StudEasy.
 
-Esta guía aplica a todo el código TypeScript y Vue del proyecto (`src/models`, `src/services`, `src/stores`, `src/utils`, `src/components`, `src/views`, `src/router`).
+Si en algún push se encuentra código que no respeta lo que está escrito acá, se debe pedir que se corrija antes de aprobar el merge, señalando la sección específica de esta guía.
 
-## 1. Nomenclatura
+## Formato general
 
-- **Archivos de componentes y vistas (`.vue`)**: PascalCase. Ejemplo: `SubjectCard.vue`, `ActivityFormView.vue`.
-- **Archivos que no son componentes** (services, stores, utils, models): camelCase. Ejemplo: `subjectService.ts`, `activityStore.ts`, `gradeProjection.ts`.
-- **Clases** (en `src/models`): PascalCase y en singular. Ejemplo: `User`, `Subject`, `Activity`, `DailyLog`.
-- **Interfaces y tipos** (en `types.ts`): PascalCase, sin prefijo `I`. Ejemplo: `SubjectFilter`, no `ISubjectFilter`.
-- **Variables y funciones**: camelCase. Ejemplo: `calcularPromedio`, `activeUser`.
-- **Constantes globales o de configuración**: mayúsculas separadas por guion bajo. Ejemplo: `LOCAL_STORAGE_KEY`, `MAX_ACTIVITIES_PER_SUBJECT`.
-- **Nombres de stores de Pinia**: siempre con el prefijo `use` y el sufijo `Store`. Ejemplo: `useSessionStore`, `useSubjectStore`.
-- Los nombres deben describir qué hace o qué contiene la variable o función. No se aceptan nombres como `data`, `temp`, `aux`, `x`, salvo en índices de ciclos cortos (`i`, `j`).
+- Indentación de **2 espacios**, nunca tabs. Todo el proyecto (Vue, TypeScript, CSS) ya sigue esto y hay que mantenerlo.
+- Sin punto y coma al final de las líneas, salvo que sea necesario para evitar ambigüedad (por ejemplo, cuando una línea empieza con `(` o `[`). Así está escrito el resto del código actual.
+- Comillas simples (`'texto'`) en TypeScript y en el `<script>` de los componentes. En el `template` de los `.vue` se usan comillas dobles para los atributos HTML (`class="..."`), que es lo normal en HTML.
+- Máximo aproximado de 100-110 caracteres por línea. Si una línea se pasa mucho de eso (por ejemplo, una definición de ruta con varias propiedades), se parte en varias líneas.
+- Una línea en blanco entre bloques lógicos dentro de una función. No dejar dos o más líneas en blanco seguidas.
+- Todo archivo termina con una línea en blanco al final (la mayoría de editores lo hacen solos).
 
-## 2. Idioma
+## Nombres de archivos y carpetas
 
-- El código (nombres de variables, funciones, clases, componentes, rutas) se escribe en **inglés**, siguiendo la convención más común en el ecosistema de JavaScript/TypeScript.
-- Los comentarios, mensajes que ve el usuario final (textos en los templates, mensajes de validación, mensajes de error mostrados en pantalla) y la documentación del proyecto (README, wiki) se escriben en **español**, porque el proyecto está dirigido a estudiantes hispanohablantes.
-- No se mezcla inglés y español dentro de un mismo nombre de variable o función.
+- Componentes y vistas (`.vue`): **PascalCase**. Ejemplo: `StatCard.vue`, `SubjectDetailView.vue`, `ActivityForm.vue`.
+- Toda vista debe terminar en el sufijo `View` (`HomeView.vue`, `TrackingView.vue`) para diferenciarla a simple vista de un componente reutilizable.
+- Archivos de TypeScript que no son componentes (services, stores, utils, models): **camelCase**. Ejemplo: `subjectService.ts`, `gradeProjection.ts`, `userStore.ts`.
+- Las clases de dominio en `src/models` sí van en PascalCase porque el archivo exporta una clase (`Subject.ts`, `Activity.ts`), pero un archivo que solo exporta funciones o tipos va en camelCase (`types.ts`, `dtos.ts`).
+- Carpetas siempre en minúscula y en plural cuando agrupan varias cosas del mismo tipo: `models`, `services`, `stores`, `utils`, `views`, `components`.
 
-## 3. Formato del código
+## Nombres de variables, funciones y clases
 
-- Indentación de **2 espacios**. No se usan tabulaciones.
-- Punto y coma al final de cada instrucción.
-- Comillas simples (`'texto'`) para strings en TypeScript. En el template de los componentes se usan comillas dobles para los atributos HTML, siguiendo la convención estándar de Vue.
-- Longitud máxima recomendada por línea: 100 caracteres. Si una línea se pasa de ese límite, se debe partir (por ejemplo, en los parámetros de una función o en una expresión condicional larga).
-- Llaves de apertura en la misma línea de la declaración (estilo "one true brace style"):
+- Variables y funciones: **camelCase** (`userId`, `getSubjectById`, `isLoggedIn`).
+- Clases: **PascalCase** (`Subject`, `Activity`, `DailyLog`).
+- Constantes que representan configuración fija (claves de LocalStorage, por ejemplo) van en `UPPER_SNAKE_CASE` si están a nivel de módulo y no cambian nunca. Si es una clave de storage puntual se puede dejar en camelCase si así ya está definida en `storageKeys.ts`, pero hay que ser consistentes dentro del mismo archivo.
+- Nombres descriptivos y en español o en inglés, pero sin mezclar los dos en la misma palabra (evitar cosas como `getUsuarioById`). Como la base del proyecto ya está en inglés (`getAllSubjects`, `createSubject`), lo nuevo que se agregue debe seguir en inglés para no dejar el código a medias en dos idiomas.
+- Los booleanos empiezan con `is`, `has` o `requires` (`isLoggedIn`, `isAdmin`, `requiresAuth`), tal como ya se usa en `userStore.ts` y en `router/index.ts`.
+- Evitar abreviaturas raras. `subject` en vez de `subj`, `activity` en vez de `act`.
 
-```ts
-function calcularPromedio(notas: number[]): number {
-  return notas.reduce((acumulado, nota) => acumulado + nota, 0) / notas.length;
-}
-```
+## TypeScript
 
-- Una línea en blanco entre bloques lógicos distintos dentro de una función o de un archivo. No se dejan más de una línea en blanco seguida.
-- Los archivos `.vue` siguen siempre el orden `<template>`, luego `<script setup lang="ts">`, luego `<style>` (si el componente necesita estilos propios).
+- El proyecto usa `strict: true` en `tsconfig.json`, así que no se debe usar `any` para "resolver rápido" un error de tipos. Si de verdad no se puede tipar algo, se dice en el PR por qué y se usa `unknown` en vez de `any`.
+- Todo parámetro de función y todo valor de retorno debe estar tipado explícitamente en `services`, `stores`, `utils` y `models`. No depender solo de la inferencia de TypeScript en funciones exportadas. Ver la sección de reglas de programación para el detalle de esto.
+- Preferir `interface` para las formas de datos (DTOs, modelos) y `type` para uniones o alias (`'primary' | 'accent' | 'success'`), siguiendo lo que ya hay en `models/types.ts` y en `dtos.ts`.
+- Usar el alias `@/` para importar desde `src` en vez de rutas relativas largas (`../../../services/subjectService`). Ya está configurado en `vite.config.ts` y en `tsconfig.json`, así que hay que aprovecharlo.
 
-## 4. TypeScript
+## Componentes Vue (`<script setup>`)
 
-- Está prohibido usar el tipo `any`. Si el tipo de un dato realmente no se puede determinar en un momento dado, se usa `unknown` y se valida antes de operar sobre el valor.
-- Todo dato que venga de una fuente externa a la aplicación (en este caso, LocalStorage) debe validarse o convertirse a través de los métodos de los services antes de tratarse como una instancia de un modelo del dominio.
-- Se prefieren los tipos explícitos sobre la inferencia cuando se trata de parámetros de funciones, valores de retorno y props de componentes. La inferencia de TypeScript se acepta únicamente para variables locales cuyo tipo es evidente por el valor asignado (por ejemplo, `const total = 0`).
+- Todos los componentes se escriben con `<script setup lang="ts">`, que es el estilo que ya se usa en todo `src/components` y `src/views`. No mezclar con la Options API ni con `<script>` sin `setup`.
+- Orden dentro del archivo `.vue`: primero `<script setup>`, luego `<template>`, luego `<style scoped>`. Así están todos los componentes actuales.
+- `defineProps` con su interfaz de tipos en línea (como en `StatCard.vue`), y `withDefaults` cuando haya props opcionales con valor por defecto.
+- El estilo de un componente siempre va con el atributo `scoped` para que no se filtre a otros componentes.
+- Las clases CSS siguen la convención tipo BEM que ya se usa en el proyecto: bloque, `bloque__elemento`, `bloque--modificador`. Ejemplo real en `StatCard.vue`: `.stat-card`, `.stat-card__icon`, `.stat-card--primary`.
+- Los colores, radios y espaciados que ya existen como variable CSS (`var(--color-primary-light)`, `var(--radius-sm)`) se deben reutilizar en vez de escribir el valor a mano, para no terminar con veinte tonos de azul distintos regados por el proyecto.
 
-## 5. Composition API y estilo de componentes
+## Comentarios
 
-- Todos los componentes y vistas se escriben con `<script setup lang="ts">`. No se usa la Options API en ningún archivo nuevo.
-- El estado reactivo se declara con `ref` para valores primitivos y `reactive` para objetos que agrupan varios campos relacionados (por ejemplo, el estado de un formulario).
-- Los valores derivados de otro estado se calculan con `computed`, nunca se recalculan manualmente dentro del template ni se duplican en una variable aparte que haya que sincronizar a mano.
-- Las props se tipan siempre con `defineProps<T>()` usando una interfaz, y los eventos con `defineEmits<T>()`. No se usa la sintaxis de props sin tipar.
+- El código debe explicarse solo con buenos nombres. Un comentario solo se justifica cuando hay una decisión que no es obvia con solo leer el código (por ejemplo, el comentario en `subjectService.ts` que aclara que las vistas nunca deben llamar directamente a `storage.ts`).
+- No dejar comentarios que describan lo obvio (`// crea el subject`) ni comentarios de código muerto. Si una función ya no se usa, se borra, no se comenta.
+- Nada de comentarios estilo bitácora personal (`// arreglado esto el martes`, `// TODO revisar después`, dejado ahí indefinidamente). Si algo queda pendiente de verdad, se abre un issue.
 
-## 6. Comentarios
+## Imports
 
-- El código debe ser lo más autoexplicativo posible a través de buenos nombres. Los comentarios se reservan para explicar el *por qué* de una decisión que no es obvia (por ejemplo, una regla de negocio particular de la proyección de notas), no para repetir en palabras lo que el código ya dice.
-- No se dejan comentarios de código muerto (código comentado en lugar de eliminado). Si un bloque ya no se usa, se borra; para eso está el control de versiones.
-- Toda función que implemente una regla de negocio no trivial (por ejemplo, el cálculo de la proyección de nota o la clasificación de una actividad como atrasada) debe llevar un comentario corto encima explicando la regla.
+- Orden de imports en cada archivo: primero librerías externas (`vue`, `vue-router`, `pinia`), después imports internos con `@/` (modelos, servicios, stores, vistas), y de último los imports de tipos si se separan con `import type`.
+- No dejar imports sin usar. Antes de hacer commit, revisar que no quede nada importado "por si acaso".
 
-## 7. Manejo de errores
+## Consistencia por encima de preferencia personal
 
-- Los services son responsables de capturar los errores relacionados con el acceso a LocalStorage (por ejemplo, que una clave no exista o que el JSON esté corrupto) y de transformarlos en errores o respuestas entendibles para las vistas.
-- Las vistas y componentes nunca deben mostrar al usuario un error técnico crudo (mensajes de excepción, stack traces). Siempre se traduce a un mensaje entendible en español.
+Si alguien no está de acuerdo con alguna de estas reglas, se discute en equipo y se actualiza este documento, pero mientras la regla esté escrita acá, se sigue tal cual, aunque el estilo personal de cada quien sea distinto. La idea es que cualquiera pueda abrir cualquier archivo del proyecto y sienta que lo escribió la misma persona.
 
-## 8. Organización de imports
-
-- Orden de los imports en cada archivo:
-  1. Librerías externas (`vue`, `vue-router`, `pinia`, `chart.js`, `apexcharts`).
-  2. Módulos internos del proyecto, usando rutas relativas (models, services, stores, utils, components).
-  3. Estilos, si aplica.
-- No se dejan imports sin usar. Antes de hacer commit, cada integrante debe revisar que no queden imports muertos en los archivos que modificó.
-
-## 9. Commits y ramas
-
-- Los mensajes de commit se escriben en español, en modo imperativo y describiendo el cambio de forma concreta. Ejemplo: `Agregar validación de fecha de entrega en formulario de actividades`, no `cambios` ni `fix`.
-- Cada rama de trabajo se nombra con el patrón `tipo/descripcion-corta`, por ejemplo `feature/tracking-sueno-notas`, `fix/proyeccion-nota-materia`.
-- No se hace commit directo a `master`. Todo cambio pasa por una rama y un pull request.
-
-## Nota final
-
-Si un compañero envía un push que no siga las reglas definidas en esta página o en la página de Reglas de Programación, se le debe remitir a esta documentación antes de aprobar el pull request.
+Para las reglas específicas de arquitectura (qué va en cada carpeta, cómo se conectan rutas, vistas, servicios y componentes), ver [reglas-programacion.md](./reglas-programacion.md).
