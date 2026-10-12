@@ -1,18 +1,26 @@
-## Entregable 1 
+# Wiki de StudEasy
 
-## 1. Logo 
+StudEasy es una aplicación web para que un estudiante organice sus materias, sus actividades (tareas, quizzes, exámenes y proyectos) y sus hábitos de estudio y sueño, y vea cómo esos hábitos se relacionan con sus notas. Está construida como un proyecto FullStack para la asignatura Ingeniería de Software para Aplicaciones Web:
 
-<img width="432" height="407" alt="image" src="https://github.com/user-attachments/assets/20876b83-d940-476e-8f7f-a7daa39022f8" />
+- **Front-end:** SPA en Vue 3 + TypeScript (Vite, Pinia, Vue Router, axios).
+- **Back-end:** API REST en NestJS + TypeORM con base de datos SQLite y login con JWT.
 
-## 2. Modelo verbal definitivo 
+Aquí está la documentación del diseño, las reglas de programación y las entregas del proyecto.
 
-El proyecto es una SPA construida en Vue.js 3 que permite a un estudiante llevar el control de su vida académica en un solo lugar. El alcance cubre: registro de materias, registro de actividades (tareas, exámenes, proyectos) con su fecha de entrega, estado y calificación obtenida; y una sección de seguimiento personal donde el estudiante anota cuántas horas estudió y durmió cada día. Con esos datos, el sistema cruza el hábito de estudio/sueño contra las notas obtenidas, mostrando si existe una correlación entre descansar/estudiar más y rendir mejor. El actor principal es el estudiante; opcionalmente puede existir un rol administrador con acceso a vistas de gestión. El beneficio central es darle al estudiante evidencia concreta (no solo intuición) de qué hábitos le funcionan antes de un examen.
+***
 
-## 3. Diagrama de clases 
-<img width="927" height="842" alt="image" src="https://github.com/user-attachments/assets/3e6e05e6-1eb1-49f7-8f4c-25d86657e6a3" />
+## Integrantes
 
+- Miguel Angel Aguilar
+- Juan Jose Montoya
+- Fabian Andres
 
+## Páginas
 
-## 4. Diagrama de arquitectura 
-<img width="1267" height="803" alt="image" src="https://github.com/user-attachments/assets/71c76ca8-fab6-4652-ac8b-a109beeb28b3" />
-
+### [Entregable 1](./Entregable-1)
+### [Entregable 2](./Entregable-2)
+### [Guía de estilo Frontend](./Guia-de-estilo-Frontend)
+### [Guía de estilo Backend](./Guia-de-estilo-Backend)
+### [Reglas de programación Frontend](./Reglas-de-programacion-Frontend)
+### [Reglas de programación Backend](./Reglas-de-programacion-Backend)
+### [Pantallazos](./Pantallazos)
